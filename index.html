@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GlobalQuant Terminal — ข้อมูลจริง</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0a101d; --panel:#111a2d; --panel2:#0d1526; --line:#1f2b45; --line2:#2a3a5c;
+    --text:#e5ebf5; --muted:#8fa0bd; --dim:#5f7090;
+    --accent:#22d3ee; --accent2:#0891b2; --up:#22c55e; --down:#ef4444; --warn:#f59e0b;
+    --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:'IBM Plex Sans Thai',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:15px;line-height:1.55}
+  a{color:var(--accent)}
+  button,input,select,textarea{font:inherit;color:inherit}
+  .wrap{max-width:1400px;margin:0 auto;padding:0 16px}
+  header{position:sticky;top:0;z-index:30;background:rgba(10,16,29,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+  .topbar{display:flex;align-items:center;gap:12px;padding:10px 0;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+  .brand .logo{width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,var(--accent),#6366f1);display:grid;place-items:center;font-family:var(--mono);font-size:13px;color:#04111a}
+  .brand small{display:block;font-weight:400;color:var(--muted);font-size:11px;line-height:1}
+  .search{flex:1;min-width:240px;display:flex;gap:6px}
+  .search input{flex:1;background:var(--panel2);border:1px solid var(--line2);border-radius:9px;padding:9px 12px;outline:none;font-family:var(--mono);text-transform:uppercase}
+  .search input::placeholder{text-transform:none;font-family:'IBM Plex Sans Thai',sans-serif;color:var(--dim)}
+  .search input:focus{border-color:var(--accent)}
+  .btn{background:var(--panel);border:1px solid var(--line2);border-radius:9px;padding:8px 12px;cursor:pointer;white-space:nowrap}
+  .btn:hover{border-color:var(--accent)}
+  .btn.primary{background:var(--accent2);border-color:var(--accent2);color:#fff;font-weight:600}
+  .btn.primary:hover{background:#0e7490}
+  .btn.sm{padding:5px 9px;font-size:13px;border-radius:7px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 0 10px}
+  .chip{font-family:var(--mono);font-size:12px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .chip:hover{border-color:var(--accent)}
+  .chip .x{color:var(--dim);cursor:pointer}
+  .chip .x:hover{color:var(--down)}
+  .chip-label{font-size:12px;color:var(--muted);align-self:center;margin-right:2px}
+  nav.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+  nav.tabs::-webkit-scrollbar{display:none}
+  nav.tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:9px 14px;color:var(--muted);cursor:pointer;white-space:nowrap}
+  nav.tabs button.active{color:var(--text);border-bottom-color:var(--accent)}
+  main{padding:16px 0 60px}
+  .tab{display:none}
+  .tab.active{display:block}
+  .symbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .symbar h1{font-size:20px;margin:0;font-family:var(--mono)}
+  .star{background:none;border:1px solid var(--line2);border-radius:8px;padding:4px 10px;cursor:pointer;color:var(--warn)}
+  .grid{display:grid;gap:14px}
+  .grid>*{min-width:0}
+  .g2{grid-template-columns:2fr 1fr}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  @media (max-width:980px){.g2,.g3{grid-template-columns:1fr}.g4{grid-template-columns:repeat(2,1fr)}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .card h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:6px}
+  .card h3{font-size:14px;margin:14px 0 6px;color:var(--muted);font-weight:600}
+  .muted{color:var(--muted)} .dim{color:var(--dim)} .mono{font-family:var(--mono)}
+  .up{color:var(--up)} .down{color:var(--down)} .warn{color:var(--warn)}
+  .tv{width:100%;overflow:hidden;border-radius:10px}
+  .tv .tradingview-widget-container{width:100%;height:100%}
+  #tv-chart{height:620px}
+  @media (max-width:700px){#tv-chart{height:470px}}
+  .info{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--line2);color:var(--accent);font-size:11px;font-weight:700;cursor:pointer;background:none;padding:0;font-family:var(--mono);flex:none}
+  .info:hover{border-color:var(--accent);background:rgba(34,211,238,.1)}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .stat .k{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px}
+  .stat .v{font-family:var(--mono);font-size:19px;font-weight:600;margin-top:2px}
+  .stat .s{font-size:11px;color:var(--dim)}
+  label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}
+  .in{width:100%;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:7px 10px;outline:none}
+  .in:focus{border-color:var(--accent)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+  .row>*{flex:1;min-width:120px}
+  .note{font-size:13px;background:rgba(34,211,238,.06);border:1px solid rgba(34,211,238,.25);border-radius:9px;padding:9px 11px;color:#bfe9f2}
+  .alert{font-size:13px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.35);border-radius:9px;padding:9px 11px;color:#fde2b0}
+  .err{font-size:13px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.4);border-radius:9px;padding:9px 11px;color:#fecaca}
+  .ok{font-size:13px;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.35);border-radius:9px;padding:9px 11px;color:#c7f5d6}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--muted);font-weight:500;position:sticky;top:0;background:var(--panel)}
+  .scroll{max-height:320px;overflow:auto;-webkit-overflow-scrolling:touch}
+  .chartbox{position:relative;height:300px}
+  .chartbox.tall{height:340px}
+  @media (max-width:700px){.chartbox{height:240px}.chartbox.tall{height:270px}}
+  .seg{display:inline-flex;border:1px solid var(--line2);border-radius:9px;overflow:hidden}
+  .seg button{background:var(--panel2);border:0;padding:6px 12px;cursor:pointer;color:var(--muted)}
+  .seg button.active{background:var(--accent2);color:#fff}
+  .guide h2{font-size:18px;margin:6px 0 10px}
+  .guide h3{font-size:15px;color:var(--accent);margin:18px 0 6px}
+  .guide p,.guide li{color:#cfd8e8}
+  .guide code,.kbd{font-family:var(--mono);background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:13px}
+  .toc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.62);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+  .modal.open{display:flex}
+  .modal .box{background:var(--panel);border:1px solid var(--line2);border-radius:14px;max-width:620px;width:100%;max-height:86vh;overflow:auto;padding:18px}
+  .modal .box h2{margin:0 0 8px;font-size:17px}
+  .modal .box p,.modal .box li{color:#cfd8e8;font-size:14px}
+  .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#0e7490;color:#fff;padding:9px 16px;border-radius:10px;z-index:70;font-size:14px;display:none;max-width:92vw}
+  .pill{font-size:11px;border-radius:999px;padding:1px 8px;border:1px solid var(--line2);color:var(--muted)}
+  .pill.real{border-color:rgba(34,197,94,.5);color:var(--up)}
+  footer{border-top:1px solid var(--line);color:var(--dim);font-size:12px;padding:14px 0 30px}
+  .hide{display:none!important}
+  details summary{cursor:pointer;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand"><div class="logo">GQ</div><div>GlobalQuant Terminal<small>ข้อมูลตลาดจริง · TradingView + API</small></div></div>
+      <form class="search" id="search-form" autocomplete="off">
+        <input id="search-input" placeholder="พิมพ์รหัสหุ้น เช่น POET, SET:PTT, PTT.BK, 7203.T" aria-label="ค้นหาหุ้น">
+        <button class="btn primary" type="submit">ค้นหา</button>
+        <button class="info" type="button" data-info="symbol" title="วิธีพิมพ์รหัสหุ้น">i</button>
+      </form>
+      <button class="btn" id="btn-settings" type="button">⚙ API keys</button>
+    </div>
+    <div class="chips" id="quick-chips"></div>
+    <div class="chips hide" id="watch-chips"></div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="chart" class="active">📈 กราฟ & เทคนิค</button>
+      <button data-tab="quant">🧪 Quant Lab</button>
+      <button data-tab="news">📰 ข่าว</button>
+      <button data-tab="screener">🔎 Screener</button>
+      <button data-tab="money">💰 Money Mgmt</button>
+      <button data-tab="guide">📘 คู่มือ</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ CHART TAB ============ -->
+  <section class="tab active" id="tab-chart">
+    <div class="symbar">
+      <h1 id="sym-title">—</h1>
+      <button class="star" id="btn-star" type="button">☆ Watchlist</button>
+      <span class="pill real">ข้อมูลจริงจาก TradingView</span>
+      <a id="tv-link" class="muted" style="font-size:13px" href="#" target="_blank" rel="noopener">เปิดบน TradingView ↗</a>
+    </div>
+    <div class="tv" id="tv-info" style="min-height:120px"></div>
+    <div class="card" style="padding:6px;margin-top:12px">
+      <div class="tv" id="tv-chart"></div>
+    </div>
+    <p class="muted" style="font-size:13px;margin:8px 2px 14px">
+      ในกราฟใส่ไว้ให้แล้ว: SMA, Bollinger Bands, RSI, MACD · กดปุ่ม <span class="kbd">fx Indicators</span> ด้านบนกราฟเพื่อเพิ่ม EMA, Stochastic, Volume Profile ฯลฯ ได้อีกกว่า 100 ตัว
+      <button class="info" data-info="indicators" type="button">i</button>
+    </p>
+    <div class="grid g3">
+      <div class="card"><h2>สรุปสัญญาณเทคนิค <button class="info" data-info="ta_gauge" type="button">i</button></h2><div class="tv" id="tv-ta" style="height:430px"></div></div>
+      <div class="card"><h2>ข้อมูลบริษัท</h2><div class="tv" id="tv-profile" style="height:430px"></div></div>
+      <div class="card"><h2>งบการเงิน / อัตราส่วน <button class="info" data-info="fundamentals" type="button">i</button></h2><div class="tv" id="tv-fin" style="height:430px"></div></div>
+    </div>
+  </section>
+
+  <!-- ============ QUANT TAB ============ -->
+  <section class="tab" id="tab-quant">
+    <div class="card">
+      <h2>1) โหลดราคาย้อนหลังจริง <button class="info" data-info="datasource" type="button">i</button></h2>
+      <div class="row">
+        <div style="flex:1.3">
+          <label class="f">แหล่งข้อมูล</label>
+          <select class="in" id="q-provider">
+            <option value="td">Twelve Data — หุ้นสหรัฐฯ (ฟรี, ย้อนหลังสูงสุด ~20 ปี)</option>
+            <option value="av">Alpha Vantage — ทั่วโลก (ฟรี 25 ครั้ง/วัน)</option>
+            <option value="csv">ไฟล์ CSV ของคุณ — ตลาดไหนก็ได้ รวมหุ้นไทย</option>
+          </select>
+        </div>
+        <div id="q-sym-wrap">
+          <label class="f">รหัสสำหรับแหล่งข้อมูลนี้</label>
+          <input class="in mono" id="q-symbol" placeholder="เช่น POET">
+        </div>
+        <div id="q-tf-wrap">
+          <label class="f">ความถี่</label>
+          <select class="in" id="q-tf">
+            <option value="1day">รายวัน</option>
+            <option value="1week">รายสัปดาห์</option>
+          </select>
+        </div>
+        <div style="flex:0 0 auto;min-width:0">
+          <button class="btn primary" id="q-load" type="button">โหลดข้อมูล</button>
+        </div>
+      </div>
+      <div id="q-csv-wrap" class="hide" style="margin-top:10px">
+        <label class="f">เลือกไฟล์ CSV หรือวางข้อความ CSV (ต้องมีคอลัมน์ Date และ Close/Price · Open/High/Low/Volume มีหรือไม่มีก็ได้)</label>
+        <div class="row">
+          <input type="file" id="q-csv-file" accept=".csv,text/csv,text/plain" class="in">
+          <input class="in mono" id="q-csv-name" placeholder="ตั้งชื่อชุดข้อมูล เช่น SET:PTT">
+        </div>
+        <textarea class="in mono" id="q-csv-text" rows="4" style="margin-top:6px;font-size:12px" placeholder="Date,Open,High,Low,Close,Volume&#10;2025-01-02,33.25,33.5,33,33.25,41234500"></textarea>
+        <details style="margin-top:6px"><summary>หาไฟล์ CSV หุ้นไทยได้จากไหน?</summary>
+          <p class="muted" style="font-size:13px">ตัวอย่าง: เว็บ Investing.com → หน้าหุ้น → Historical Data → Download (ต้องสมัครสมาชิกฟรี) แอปนี้อ่านรูปแบบไฟล์ของ Investing.com ได้ (คอลัมน์ Price, Vol., Change %) รวมถึงไฟล์ที่ export จาก Excel หรือโปรแกรมของโบรกเกอร์ ถ้ามีคอลัมน์ Date + Close</p>
+        </details>
+      </div>
+      <div id="q-hint" class="muted" style="font-size:13px;margin-top:8px"></div>
+      <div id="q-status" style="margin-top:10px"></div>
+      <div class="row" id="q-range-wrap" style="margin-top:10px;align-items:center">
+        <div style="flex:0 0 auto;min-width:0" class="muted">ช่วงข้อมูลที่ใช้คำนวณ:</div>
+        <div style="flex:0 0 auto;min-width:0"><div class="seg" id="q-range">
+          <button data-r="all" class="active">ทั้งหมด</button><button data-r="10">10 ปี</button><button data-r="5">5 ปี</button><button data-r="3">3 ปี</button><button data-r="1">1 ปี</button>
+        </div></div>
+      </div>
+    </div>
+
+    <div id="q-empty" class="note" style="margin-top:14px">ยังไม่มีข้อมูล — โหลดราคาย้อนหลังในขั้นที่ 1 ก่อน แล้วเครื่องมือด้านล่างจะคำนวณจากราคาจริงทั้งหมด (ถ้ายังไม่มี API key กดปุ่ม ⚙ API keys ด้านบน มีวิธีสมัครทีละขั้น)</div>
+
+    <div id="q-body" class="hide">
+      <div class="card" style="margin-top:14px">
+        <h2>2) สถิติผลตอบแทน & ความเสี่ยง <span class="muted" id="q-stats-sub" style="font-weight:400;font-size:12px"></span></h2>
+        <div class="grid g4" id="q-stats"></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h2>3) Backtest กลยุทธ์ <button class="info" data-info="backtest" type="button">i</button></h2>
+        <div class="row">
+          <div style="flex:1.4"><label class="f">กลยุทธ์</label>
+            <select class="in" id="bt-strat">
+              <option value="sma">SMA Crossover (เส้นเร็วตัดเส้นช้า)</option>
+              <option value="rsi">RSI Mean Reversion (ซื้อตอน Oversold)</option>
+              <option value="bb">Bollinger Reversion (ซื้อใต้กรอบล่าง)</option>
+              <option value="macd">MACD Crossover</option>
+            </select></div>
+          <div><label class="f" id="bt-p1-l">เส้นเร็ว</label><input class="in mono" id="bt-p1" type="number" value="20"></div>
+          <div><label class="f" id="bt-p2-l">เส้นช้า</label><input class="in mono" id="bt-p2" type="number" value="50"></div>
+          <div id="bt-p3-wrap" class="hide"><label class="f" id="bt-p3-l">ขายเมื่อ RSI ></label><input class="in mono" id="bt-p3" type="number" value="70"></div>
+          <div><label class="f">เงินต้น</label><input class="in mono" id="bt-cap" type="number" value="100000"></div>
+          <div><label class="f">ค่าธรรมเนียม/ครั้ง (%) <button class="info" data-info="fee" type="button">i</button></label><input class="in mono" id="bt-fee" type="number" step="0.01" value="0.17"></div>
+          <div style="flex:0 0 auto;min-width:0"><button class="btn primary" id="bt-run" type="button">รัน Backtest</button></div>
+        </div>
+        <p class="muted" id="bt-desc" style="font-size:13px;margin:8px 0 0"></p>
+        <div id="bt-out" class="hide">
+          <div class="grid g4" id="bt-metrics" style="margin-top:12px"></div>
+          <div class="grid g2" style="margin-top:12px">
+            <div><h3>กราฟเงินทุน: กลยุทธ์ vs ซื้อแล้วถือ</h3><div class="chartbox"><canvas id="bt-equity"></canvas></div></div>
+            <div><h3>บันทึกการซื้อขาย</h3><div class="scroll"><table id="bt-log"></table></div></div>
+          </div>
+          <h3>ราคาและจุดซื้อ/ขาย</h3><div class="chartbox"><canvas id="bt-price"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid g2" style="margin-top:14px">
+        <div class="card">
+          <h2>4) Value at Risk (VaR) <button class="info" data-info="var" type="button">i</button></h2>
+          <div class="row">
+            <div><label class="f">มูลค่าที่ถือ</label><input class="in mono" id="var-amt" type="number" value="100000"></div>
+            <div><label class="f">ระดับความเชื่อมั่น</label><select class="in" id="var-conf"><option value="0.95">95%</option><option value="0.99">99%</option></select></div>
+          </div>
+          <div class="grid g3" id="var-out" style="margin-top:12px"></div>
+          <h3>การกระจายผลตอบแทนต่องวด (เส้นแดง = VaR)</h3>
+          <div class="chartbox"><canvas id="var-hist"></canvas></div>
+        </div>
+        <div class="card">
+          <h2>5) Monte Carlo Simulation <button class="info" data-info="mc" type="button">i</button></h2>
+          <div class="row">
+            <div><label class="f" id="mc-h-l">จำนวนวันข้างหน้า</label><input class="in mono" id="mc-h" type="number" value="60"></div>
+            <div><label class="f">จำนวนรอบจำลอง</label><input class="in mono" id="mc-n" type="number" value="1000"></div>
+            <div><label class="f">วิธี</label><select class="in" id="mc-m"><option value="boot">Bootstrap (สุ่มจากผลตอบแทนจริง)</option><option value="gbm">GBM (สมมติการกระจายแบบปกติ)</option></select></div>
+            <div style="flex:0 0 auto;min-width:0"><button class="btn primary" id="mc-run" type="button">จำลอง</button></div>
+          </div>
+          <div class="grid g3" id="mc-out" style="margin-top:12px"></div>
+          <h3>เส้นทางราคาจำลอง (แถบ = ช่วง 5%–95%)</h3>
+          <div class="chartbox"><canvas id="mc-chart"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ NEWS TAB ============ -->
+  <section class="tab" id="tab-news">
+    <div class="symbar">
+      <div class="seg" id="news-mode"><button data-m="symbol" class="active">ข่าวของหุ้นนี้</button><button data-m="market">ข่าวตลาดหุ้นทั้งหมด</button></div>
+      <span class="pill real">ข่าวจริงจาก TradingView News</span>
+      <button class="info" data-info="news" type="button">i</button>
+    </div>
+    <div class="card"><div class="tv" id="tv-news" style="height:720px"></div></div>
+  </section>
+
+  <!-- ============ SCREENER TAB ============ -->
+  <section class="tab" id="tab-screener">
+    <div class="symbar">
+      <label class="muted">ตลาด:</label>
+      <select class="in" id="scr-market" style="width:auto">
+        <option value="america">🇺🇸 สหรัฐฯ</option>
+        <option value="thailand">🇹🇭 ไทย</option>
+        <option value="japan">🇯🇵 ญี่ปุ่น</option>
+        <option value="hongkong">🇭🇰 ฮ่องกง</option>
+        <option value="china">🇨🇳 จีน</option>
+        <option value="taiwan">🇹🇼 ไต้หวัน</option>
+        <option value="korea">🇰🇷 เกาหลีใต้</option>
+        <option value="india">🇮🇳 อินเดีย</option>
+        <option value="uk">🇬🇧 อังกฤษ</option>
+        <option value="germany">🇩🇪 เยอรมนี</option>
+        <option value="vietnam">🇻🇳 เวียดนาม</option>
+      </select>
+      <button class="info" data-info="screener" type="button">i</button>
+    </div>
+    <div class="card"><div class="tv" id="tv-screener" style="height:720px"></div></div>
+  </section>
+
+  <!-- ============ MONEY MGMT TAB ============ -->
+  <section class="tab" id="tab-money">
+    <div class="grid g2">
+      <div class="card">
+        <h2>คำนวณขนาดไม้ (Position Sizing) <button class="info" data-info="possize" type="button">i</button></h2>
+        <div class="row">
+          <div><label class="f">มูลค่าพอร์ตทั้งหมด</label><input class="in mono" id="pm-cap" type="number" value="500000"></div>
+          <div><label class="f">ยอมเสี่ยงต่อไม้ (% ของพอร์ต)</label><input class="in mono" id="pm-risk" type="number" step="0.1" value="1"></div>
+        </div>
+        <div class="row">
+          <div><label class="f">ราคาซื้อ</label><input class="in mono" id="pm-entry" type="number" step="0.01" value="35"></div>
+          <div><label class="f">จุดตัดขาดทุน (Stop loss)</label><input class="in mono" id="pm-stop" type="number" step="0.01" value="33"></div>
+          <div><label class="f">เป้าทำกำไร (Target)</label><input class="in mono" id="pm-target" type="number" step="0.01" value="40"></div>
+        </div>
+        <div class="row">
+          <div><label class="f">ซื้อขั้นต่ำทีละ (หุ้น) — หุ้นไทย = 100</label><input class="in mono" id="pm-lot" type="number" value="100"></div>
+          <div><label class="f">ค่าธรรมเนียมไป-กลับ (%)</label><input class="in mono" id="pm-fee" type="number" step="0.01" value="0.34"></div>
+        </div>
+        <div class="grid g3" id="pm-out" style="margin-top:12px"></div>
+        <div id="pm-msg" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <h2>หลักการสั้นๆ</h2>
+        <ol class="muted" style="font-size:14px;padding-left:18px;margin:0">
+          <li><b>กำหนดจุดตัดขาดทุนก่อนซื้อเสมอ</b> ระยะจากราคาซื้อถึง Stop คือ "ความเสี่ยงต่อหุ้น"</li>
+          <li><b>เสี่ยงต่อไม้ 0.5–2% ของพอร์ต</b> แพ้ติดกัน 10 ไม้ที่ 1% พอร์ตยังเหลือราว 90%</li>
+          <li><b>จำนวนหุ้น = เงินที่ยอมเสีย ÷ ความเสี่ยงต่อหุ้น</b> แล้วปัดลงให้เป็นหน่วยซื้อขาย</li>
+          <li><b>Risk/Reward ควรมากกว่า 1:2</b> ชนะแค่ 40% ของไม้ก็ยังมีกำไรได้</li>
+          <li><b>เอา VaR จาก Quant Lab มาช่วย</b> ถ้า VaR 95% รายวันของหุ้นสูง แปลว่าแกว่งแรง ควรถือขนาดเล็กลงหรือวาง Stop กว้างขึ้น</li>
+        </ol>
+        <div class="alert" style="margin-top:12px">Stop loss อาจหลุดได้ถ้าราคาเปิดกระโดดข้าม (Gap) เช่น หลังประกาศงบ ขาดทุนจริงจึงอาจมากกว่าที่คำนวณไว้</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ GUIDE TAB ============ -->
+  <section class="tab guide" id="tab-guide">
+    <div class="card">
+      <div class="toc">
+        <a class="chip" href="#g-start">เริ่มต้น</a><a class="chip" href="#g-symbol">รหัสหุ้น</a><a class="chip" href="#g-chart">อ่านกราฟ</a><a class="chip" href="#g-ind">อินดิเคเตอร์</a><a class="chip" href="#g-quant">Quant Lab</a><a class="chip" href="#g-keys">สมัคร API key</a><a class="chip" href="#g-flow">ขั้นตอนเทรด 5 ข้อ</a><a class="chip" href="#g-limit">ข้อจำกัด</a>
+      </div>
+
+      <h2 id="g-start">เริ่มต้นใช้งาน</h2>
+      <p>แอปนี้มี 2 ส่วนที่ใช้ข้อมูลจริงทั้งคู่:</p>
+      <ul>
+        <li><b>กราฟ, สัญญาณเทคนิค, ข้อมูลบริษัท, งบการเงิน, ข่าว, Screener</b> มาจาก widget ฟรีของ TradingView ใช้ได้ทันที ไม่ต้องสมัคร ค้นหาได้หลายหมื่นตัวทั่วโลก</li>
+        <li><b>Quant Lab</b> (Backtest, VaR, Monte Carlo, สถิติ) ต้องได้ตัวเลขราคาย้อนหลังมาคำนวณในเครื่องคุณเอง จึงต้องใช้ API key ฟรี หรือไฟล์ CSV</li>
+      </ul>
+      <p>ข้อมูลหุ้นจากแหล่งฟรีมักหน่วงเวลาประมาณ 15 นาทีขึ้นไป (หุ้นไทยก็เช่นกัน) ไม่ใช่ราคา real-time ระดับโบรกเกอร์</p>
+
+      <h3 id="g-symbol">พิมพ์รหัสหุ้นยังไง</h3>
+      <p>รูปแบบที่แม่นที่สุดคือ <code>ตลาด:รหัส</code> แต่แอปแปลงรูปแบบแบบ Yahoo ให้อัตโนมัติด้วย</p>
+      <table>
+        <tr><th>ตลาด</th><th>พิมพ์แบบนี้</th><th>หรือแบบนี้</th></tr>
+        <tr><td>สหรัฐฯ</td><td class="mono">NASDAQ:POET, NYSE:TSM</td><td class="mono">POET</td></tr>
+        <tr><td>ไทย</td><td class="mono">SET:PTT, SET:DELTA</td><td class="mono">PTT.BK</td></tr>
+        <tr><td>ญี่ปุ่น</td><td class="mono">TSE:7203</td><td class="mono">7203.T</td></tr>
+        <tr><td>ฮ่องกง</td><td class="mono">HKEX:700</td><td class="mono">0700.HK</td></tr>
+        <tr><td>ไต้หวัน</td><td class="mono">TWSE:2330</td><td class="mono">2330.TW</td></tr>
+        <tr><td>เกาหลี</td><td class="mono">KRX:005930</td><td class="mono">005930.KS</td></tr>
+        <tr><td>อังกฤษ / เยอรมนี</td><td class="mono">LSE:SHEL, XETR:SAP</td><td class="mono">SHEL.L, SAP.DE</td></tr>
+        <tr><td>เนเธอร์แลนด์</td><td class="mono">EURONEXT:ASML</td><td class="mono">ASML.AS</td></tr>
+        <tr><td>อินเดีย / สิงคโปร์ / เวียดนาม</td><td class="mono">NSE:INFY, SGX:D05, HOSE:FPT</td><td class="mono">INFY.NS, D05.SI</td></tr>
+      </table>
+      <p>ไม่แน่ใจรหัส? ไปแท็บ <b>Screener</b> เลือกตลาด แล้วกดชื่อหุ้นได้เลย หรือในกราฟกดชื่อหุ้นมุมซ้ายบนเพื่อค้นหาด้วยชื่อบริษัท</p>
+
+      <h3 id="g-chart">อ่านกราฟ</h3>
+      <ul>
+        <li><b>แท่งเทียน</b>: สีเขียว = ปิดสูงกว่าเปิด, สีแดง = ปิดต่ำกว่าเปิด, ไส้เทียน = ราคาสูงสุด/ต่ำสุดของช่วงนั้น</li>
+        <li><b>เปลี่ยน Timeframe</b>: แถบด้านบนกราฟ (1D = รายวัน, 1W = รายสัปดาห์) ดูแนวโน้มใหญ่ด้วย 1W ก่อน แล้วค่อยหาจังหวะเข้าใน 1D</li>
+        <li><b>วาดเส้นแนวรับ/แนวต้าน, Fibonacci</b>: แถบเครื่องมือด้านซ้ายของกราฟ</li>
+        <li><b>สรุปสัญญาณเทคนิค</b>: เป็นการนับคะแนนจากเส้นค่าเฉลี่ยและ Oscillator หลายตัวของ TradingView ใช้ดูภาพรวมเร็วๆ ไม่ควรใช้เป็นสัญญาณซื้อขายเพียงอย่างเดียว</li>
+      </ul>
+
+      <h3 id="g-ind">อินดิเคเตอร์หลัก</h3>
+      <ul>
+        <li><b>SMA / EMA (เส้นค่าเฉลี่ย)</b>: ราคาอยู่เหนือเส้น = แนวโน้มขึ้น · <i>Golden Cross</i> = เส้นสั้น (เช่น 50) ตัดขึ้นเหนือเส้นยาว (200) · <i>Death Cross</i> = ตัดลง · EMA ให้น้ำหนักราคาล่าสุดมากกว่า จึงตอบสนองไวกว่า</li>
+        <li><b>Bollinger Bands</b>: SMA20 ± 2 เท่าของส่วนเบี่ยงเบนมาตรฐาน กรอบแคบ (Squeeze) มักเกิดก่อนราคาวิ่งแรง ราคาแตะกรอบล่างในขาขึ้นอาจเป็นจุดย่อซื้อ</li>
+        <li><b>RSI (14)</b>: เกิน 70 = Overbought, ต่ำกว่า 30 = Oversold · ในแนวโน้มแรง RSI ค้างเกิน 70 ได้นาน จึงไม่ได้แปลว่าต้องขายทันที · <i>Divergence</i> (ราคาทำจุดสูงใหม่ แต่ RSI ไม่ทำ) เป็นสัญญาณเตือนว่าแรงซื้อเริ่มอ่อน</li>
+        <li><b>MACD</b>: เส้น MACD ตัดขึ้นเหนือ Signal = โมเมนตัมขาขึ้น · Histogram ที่สั้นลงเรื่อยๆ แปลว่าแรงเริ่มหมด</li>
+        <li><b>Stochastic</b>: คล้าย RSI แต่ไวกว่า เหนือ 80 / ต่ำกว่า 20 · เพิ่มได้จาก fx Indicators</li>
+        <li><b>Volume</b>: ราคาเบรกแนวต้านพร้อม Volume สูงกว่าค่าเฉลี่ย น่าเชื่อถือกว่าเบรกด้วย Volume ต่ำ</li>
+      </ul>
+
+      <h3 id="g-quant">Quant Lab ใช้ยังไง</h3>
+      <ol>
+        <li>ค้นหาหุ้นด้านบน แล้วไปแท็บ Quant Lab ระบบเติมรหัสให้</li>
+        <li>เลือกแหล่งข้อมูล: หุ้นสหรัฐฯ ใช้ <b>Twelve Data</b> · หุ้นตลาดอื่น ลอง <b>Alpha Vantage</b> (กด "ค้นหารหัส" เพื่อหารหัสที่ถูก) · หุ้นไทย ถ้า Alpha Vantage ไม่มี ให้ใช้ <b>ไฟล์ CSV</b></li>
+        <li>กด "โหลดข้อมูล" ระบบจะเก็บข้อมูลไว้ในเครื่อง 12 ชั่วโมง โหลดซ้ำไม่เปลืองโควตา</li>
+        <li>อ่าน <b>สถิติ</b> → ลอง <b>Backtest</b> หลายแบบ → ดู <b>VaR</b> ว่าแย่สุดต่อวันประมาณเท่าไร → ดู <b>Monte Carlo</b> ว่าช่วงราคาที่เป็นไปได้กว้างแค่ไหน</li>
+      </ol>
+      <p><b>อ่านผล Backtest ให้เป็น:</b> กลยุทธ์ที่ดีควรชนะ "ซื้อแล้วถือ" ในด้าน <i>ความเสี่ยงต่อผลตอบแทน</i> (Sharpe สูงกว่า หรือ Max Drawdown น้อยกว่ามาก) ไม่ใช่แค่กำไรรวมสูงกว่า ถ้าต้องปรับพารามิเตอร์จนเป๊ะถึงจะชนะ มักเป็น <i>Overfitting</i> ซึ่งไม่ทำงานในอนาคต ควรทดสอบกับหลายหุ้นและหลายช่วงเวลา (ใช้ปุ่มช่วงข้อมูล 1/3/5/10 ปี)</p>
+
+      <h3 id="g-keys">สมัคร API key ฟรี (ทำครั้งเดียว ~3 นาที)</h3>
+      <p><b>Twelve Data</b> (แนะนำสำหรับหุ้นสหรัฐฯ: 800 ครั้ง/วัน)</p>
+      <ol>
+        <li>เข้า <a href="https://twelvedata.com/register" target="_blank" rel="noopener">twelvedata.com/register</a> สมัครด้วยอีเมลหรือ Google (แพลน Basic ฟรี)</li>
+        <li>เข้าหน้า Dashboard → <b>API Keys</b> → คัดลอก key</li>
+        <li>กลับมาที่แอปนี้ กด <b>⚙ API keys</b> → วางในช่อง Twelve Data → บันทึก</li>
+      </ol>
+      <p><b>Alpha Vantage</b> (ครอบคลุมหลายตลาด: 25 ครั้ง/วัน · รายวันได้ 100 แท่งล่าสุด, รายสัปดาห์ได้ย้อนหลังยาว)</p>
+      <ol>
+        <li>เข้า <a href="https://www.alphavantage.co/support/#api-key" target="_blank" rel="noopener">alphavantage.co/support/#api-key</a> กรอกอีเมล → ได้ key ทันทีบนหน้าจอ</li>
+        <li>วางในช่อง Alpha Vantage ใน ⚙ API keys</li>
+      </ol>
+      <p class="muted">Key จะเก็บไว้ในเบราว์เซอร์เครื่องนั้นเท่านั้น ถ้าใช้ทั้งคอมและมือถือ ต้องวาง key ในแต่ละเครื่อง (ใช้ key เดียวกันได้)</p>
+
+      <h3 id="g-flow">ขั้นตอนเทรดแบบมีระบบ 5 ข้อ</h3>
+      <ol>
+        <li><b>คัดหุ้น</b>: ใช้ Screener หาหุ้นในตลาดที่สนใจ ดูงบการเงินว่ากำไรและกระแสเงินสดโตจริง</li>
+        <li><b>ดูแนวโน้ม</b>: กราฟ 1W ราคาอยู่เหนือ SMA 50/200 ไหม · สรุปสัญญาณเทคนิคเป็นอย่างไร</li>
+        <li><b>ทดสอบระบบ</b>: Backtest กลยุทธ์ที่จะใช้ ดู Max Drawdown ว่าคุณทนได้จริงไหม</li>
+        <li><b>วัดความเสี่ยง</b>: ดู VaR และ Monte Carlo เพื่อรู้ว่าหุ้นนี้แกว่งได้แค่ไหน</li>
+        <li><b>กำหนดขนาดไม้</b>: ใช้ Money Mgmt คำนวณจำนวนหุ้นจาก Stop loss ก่อนส่งคำสั่ง</li>
+      </ol>
+
+      <h3 id="g-limit">ข้อจำกัดที่ควรรู้</h3>
+      <ul>
+        <li>บางตลาดอาจไม่แสดงใน widget ของ TradingView เพราะเรื่องสิทธิ์ข้อมูล ถ้าเจอข้อความว่าดูได้เฉพาะบน TradingView ให้กดลิงก์ "เปิดบน TradingView ↗"</li>
+        <li>Twelve Data แพลนฟรีให้เฉพาะหุ้นสหรัฐฯ · Alpha Vantage ฟรีจำกัด 25 ครั้งต่อวัน และราคารายวันไม่ได้ปรับปันผล/แตกพาร์ ผล Backtest ระยะยาวของหุ้นที่เคยแตกพาร์อาจเพี้ยน (ดูกราฟราคาว่ามีจุดดิ่งผิดปกติไหม)</li>
+        <li>Backtest ไม่รวมภาษี, slippage และสภาพคล่อง ผลจริงมักแย่กว่าผล Backtest</li>
+        <li>ผลจากแอปนี้เป็นข้อมูลประกอบการตัดสินใจ <b>ไม่ใช่คำแนะนำการลงทุน</b> ผลในอดีตไม่รับประกันอนาคต</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap">กราฟ ข่าว และข้อมูลบริษัทโดย <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a> · ราคาย้อนหลังสำหรับ Quant Lab จาก Twelve Data / Alpha Vantage / ไฟล์ของผู้ใช้ · ไม่ใช่คำแนะนำการลงทุน</div></footer>
+
+<!-- Info modal -->
+<div class="modal" id="modal"><div class="box"><div id="modal-body"></div><div style="text-align:right;margin-top:10px"><button class="btn" id="modal-close" type="button">ปิด</button></div></div></div>
+
+<!-- Settings modal -->
+<div class="modal" id="settings"><div class="box">
+  <h2>⚙ API keys (ใช้กับ Quant Lab)</h2>
+  <p class="muted" style="font-size:13px">เก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น ไม่ได้ส่งไปที่ไหนนอกจากผู้ให้บริการข้อมูลตอนโหลดราคา · วิธีสมัครอยู่ในแท็บคู่มือ</p>
+  <label class="f">Twelve Data API key — <a href="https://twelvedata.com/register" target="_blank" rel="noopener">สมัครฟรี</a></label>
+  <input class="in mono" id="key-td" placeholder="วาง key ที่นี่">
+  <label class="f">Alpha Vantage API key — <a href="https://www.alphavantage.co/support/#api-key" target="_blank" rel="noopener">ขอ key ฟรี</a></label>
+  <input class="in mono" id="key-av" placeholder="วาง key ที่นี่">
+  <div id="key-msg" style="margin-top:10px"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+    <button class="btn" id="key-clear-cache" type="button">ล้างข้อมูลราคาที่เก็บไว้</button>
+    <button class="btn" id="key-cancel" type="button">ปิด</button>
+    <button class="btn primary" id="key-save" type="button">บันทึก</button>
+  </div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/*ENGINE-START*/
+// ===================== QUANT ENGINE (pure functions, real data only) =====================
+const Q = (() => {
+  const mean = a => a.reduce((s, x) => s + x, 0) / (a.length || 1);
+  const std = a => { if (a.length < 2) return 0; const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
+  const quantile = (a, q) => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y); const p = (s.length - 1) * q; const lo = Math.floor(p), hi = Math.ceil(p); return s[lo] + (s[hi] - s[lo]) * (p - lo); };
+
+  function sma(v, n) { const o = new Array(v.length).fill(null); let s = 0; for (let i = 0; i < v.length; i++) { s += v[i]; if (i >= n) s -= v[i - n]; if (i >= n - 1) o[i] = s / n; } return o; }
+  function ema(v, n) { const o = new Array(v.length).fill(null); if (v.length < n) return o; const k = 2 / (n + 1); let e = mean(v.slice(0, n)); o[n - 1] = e; for (let i = n; i < v.length; i++) { e = v[i] * k + e * (1 - k); o[i] = e; } return o; }
+  function rsi(v, n = 14) {
+    const o = new Array(v.length).fill(null); if (v.length <= n) return o;
+    let g = 0, l = 0;
+    for (let i = 1; i <= n; i++) { const d = v[i] - v[i - 1]; if (d > 0) g += d; else l -= d; }
+    g /= n; l /= n; o[n] = l === 0 ? 100 : 100 - 100 / (1 + g / l);
+    for (let i = n + 1; i < v.length; i++) { const d = v[i] - v[i - 1]; g = (g * (n - 1) + Math.max(d, 0)) / n; l = (l * (n - 1) + Math.max(-d, 0)) / n; o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); }
+    return o;
+  }
+  function macd(v, f = 12, s = 26, sig = 9) {
+    const ef = ema(v, f), es = ema(v, s); const line = v.map((_, i) => ef[i] != null && es[i] != null ? ef[i] - es[i] : null);
+    const start = line.findIndex(x => x != null); const signal = new Array(v.length).fill(null);
+    if (start >= 0) { const sl = ema(line.slice(start), sig); sl.forEach((x, i) => signal[start + i] = x); }
+    return { line, signal, hist: line.map((x, i) => x != null && signal[i] != null ? x - signal[i] : null) };
+  }
+  function bollinger(v, n = 20, k = 2) {
+    const mid = sma(v, n), up = new Array(v.length).fill(null), lo = new Array(v.length).fill(null);
+    for (let i = n - 1; i < v.length; i++) { const sd = Math.sqrt(v.slice(i - n + 1, i + 1).reduce((s, x) => s + (x - mid[i]) ** 2, 0) / n); up[i] = mid[i] + k * sd; lo[i] = mid[i] - k * sd; }
+    return { mid, up, lo };
+  }
+  const simpleReturns = c => c.slice(1).map((x, i) => x / c[i] - 1);
+  const logReturns = c => c.slice(1).map((x, i) => Math.log(x / c[i]));
+  function maxDrawdown(eq) { let peak = -Infinity, mdd = 0, peakI = 0, s = 0, e = 0; for (let i = 0; i < eq.length; i++) { if (eq[i] > peak) { peak = eq[i]; peakI = i; } const dd = eq[i] / peak - 1; if (dd < mdd) { mdd = dd; s = peakI; e = i; } } return { mdd, start: s, end: e }; }
+  function perfStats(eq, ppy) {
+    const r = simpleReturns(eq); const years = (eq.length - 1) / ppy;
+    const total = eq[eq.length - 1] / eq[0] - 1;
+    const cagr = years > 0 && eq[eq.length - 1] > 0 ? Math.pow(eq[eq.length - 1] / eq[0], 1 / years) - 1 : NaN;
+    const vol = std(r) * Math.sqrt(ppy);
+    const sharpe = std(r) > 0 ? mean(r) / std(r) * Math.sqrt(ppy) : NaN;
+    const neg = r.filter(x => x < 0); const dsd = Math.sqrt(neg.reduce((s, x) => s + x * x, 0) / (r.length || 1)) * Math.sqrt(ppy);
+    const sortino = dsd > 0 ? mean(r) * ppy / dsd : NaN;
+    return { total, cagr, vol, sharpe, sortino, ...maxDrawdown(eq), years };
+  }
+  function assetStats(bars, ppy) {
+    const c = bars.map(b => b.close); const p = perfStats(c, ppy); const r = simpleReturns(c);
+    const s200 = sma(c, Math.min(200, Math.floor(c.length / 2))); const last = c[c.length - 1];
+    const peak = Math.max(...c); const mom = c.length > ppy ? c[c.length - 1 - Math.round(ppy / 12)] / c[c.length - 1 - ppy] - 1 : NaN;
+    return { ...p, last, best: Math.max(...r), worst: Math.min(...r), posPct: r.filter(x => x > 0).length / r.length, curDD: last / peak - 1, mom12_1: mom, rsi: rsi(c)[c.length - 1], aboveSMA: s200[c.length - 1] != null ? last > s200[c.length - 1] : null, smaLen: Math.min(200, Math.floor(c.length / 2)) };
+  }
+
+  // Signals are decided on bar i's close and executed at bar i+1's open (no look-ahead).
+  function backtest(bars, strat, p, opt = {}) {
+    const capital = opt.capital || 100000, fee = (opt.feePct || 0) / 100, ppy = opt.ppy || 252;
+    const c = bars.map(b => b.close); let want;
+    if (strat === 'sma') { const f = sma(c, p.p1), s = sma(c, p.p2); want = (i, inPos) => f[i] == null || s[i] == null ? inPos : f[i] > s[i]; }
+    else if (strat === 'rsi') { const r = rsi(c, p.p1); want = (i, inPos) => r[i] == null ? inPos : (!inPos ? r[i] < p.p2 : !(r[i] > p.p3)); }
+    else if (strat === 'bb') { const b = bollinger(c, p.p1, p.p2); want = (i, inPos) => b.lo[i] == null ? inPos : (!inPos ? c[i] < b.lo[i] : !(c[i] > b.mid[i])); }
+    else if (strat === 'macd') { const m = macd(c, p.p1, p.p2, 9); want = (i, inPos) => m.signal[i] == null ? inPos : m.line[i] > m.signal[i]; }
+    else throw new Error('unknown strategy');
+    let cash = capital, sh = 0, inPos = false, pending = null; const eq = [], trades = []; let cur = null;
+    for (let i = 0; i < bars.length; i++) {
+      const px = bars[i].open || c[i];
+      if (pending === 'buy') { sh = cash * (1 - fee) / px; cur = { entryDate: bars[i].date, entry: px, entryI: i, cost: cash }; cash = 0; inPos = true; }
+      else if (pending === 'sell') { cash = sh * px * (1 - fee); trades.push({ ...cur, exitDate: bars[i].date, exit: px, ret: cash / cur.cost - 1, bars: i - cur.entryI }); sh = 0; cur = null; inPos = false; }
+      pending = null;
+      eq.push(cash + sh * c[i]);
+      if (i < bars.length - 1) { const w = want(i, inPos); if (w && !inPos) pending = 'buy'; else if (!w && inPos) pending = 'sell'; }
+    }
+    const open = cur ? { ...cur, exitDate: null, exit: c[c.length - 1], ret: (sh * c[c.length - 1]) / cur.cost - 1, bars: bars.length - 1 - cur.entryI } : null;
+    const bh = c.map(x => capital * (1 - fee) * x / c[0]);
+    const wins = trades.filter(t => t.ret > 0); const gp = wins.reduce((s, t) => s + t.ret, 0), gl = trades.filter(t => t.ret <= 0).reduce((s, t) => s - t.ret, 0);
+    let held = 0; trades.forEach(t => held += t.bars); if (open) held += open.bars;
+    return { eq, bh, trades, open, s: perfStats(eq, ppy), b: perfStats(bh, ppy), winRate: trades.length ? wins.length / trades.length : NaN, profitFactor: gl > 0 ? gp / gl : (gp > 0 ? Infinity : NaN), exposure: held / bars.length, n: trades.length };
+  }
+
+  function valueAtRisk(c, conf) {
+    const r = simpleReturns(c); const m = mean(r), sd = std(r); const z = conf >= 0.99 ? 2.3263 : 1.6449;
+    const hist = -quantile(r, 1 - conf); const tail = r.filter(x => x <= -hist);
+    return { hist, param: -(m - z * sd), cvar: tail.length ? -mean(tail) : hist, n: r.length, returns: r, mean: m, sd };
+  }
+
+  function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function monteCarlo(c, horizon, n, method, seed = 42) {
+    const lr = logReturns(c); const mu = mean(lr), sd = std(lr); const R = rng(seed); const S0 = c[c.length - 1];
+    const gauss = () => { let u = 0, v = 0; while (u === 0) u = R(); v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+    const steps = Array.from({ length: horizon + 1 }, () => new Float64Array(n)); const samples = [];
+    for (let k = 0; k < n; k++) {
+      let s = S0; steps[0][k] = s; const keep = k < 40 ? [s] : null;
+      for (let t = 1; t <= horizon; t++) { const x = method === 'gbm' ? mu + sd * gauss() : lr[Math.floor(R() * lr.length)]; s *= Math.exp(x); steps[t][k] = s; if (keep) keep.push(s); }
+      if (keep) samples.push(keep);
+    }
+    const pct = q => steps.map(a => quantile(Array.from(a), q));
+    const fin = Array.from(steps[horizon]);
+    return { S0, p5: pct(.05), p25: pct(.25), p50: pct(.5), p75: pct(.75), p95: pct(.95), samples, probUp: fin.filter(x => x > S0).length / n, mean: mean(fin), probDown20: fin.filter(x => x < S0 * 0.8).length / n, mu, sd };
+  }
+
+  return { mean, std, quantile, sma, ema, rsi, macd, bollinger, simpleReturns, logReturns, maxDrawdown, perfStats, assetStats, backtest, valueAtRisk, monteCarlo };
+})();
+
+// ===================== DATA PARSERS =====================
+const Parse = (() => {
+  const num = s => { if (s == null) return NaN; s = String(s).trim().replace(/"/g, '').replace(/,/g, ''); if (s === '' || s === '-') return NaN; const m = s.match(/^(-?[\d.]+)\s*([KMB])?$/i); if (!m) return parseFloat(s); const mult = { K: 1e3, M: 1e6, B: 1e9 }[(m[2] || '').toUpperCase()] || 1; return parseFloat(m[1]) * mult; };
+  const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  function date(s, hint) {
+    s = String(s).trim().replace(/"/g, ''); let m;
+    if ((m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/))) return iso(+m[1], +m[2], +m[3]);
+    if ((m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/))) { let a = +m[1], b = +m[2], y = +m[3]; if (y > 2400) y -= 543; if (a > 12) return iso(y, b, a); if (b > 12) return iso(y, a, b); return hint === 'dmy' ? iso(y, b, a) : iso(y, a, b); }
+    if ((m = s.match(/^([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/))) return iso(+m[3], MONTHS[m[1].toLowerCase()], +m[2]);
+    if ((m = s.match(/^(\d{1,2})[\s-]([A-Za-z]{3})[a-z]*[\s-](\d{4})/))) return iso(+m[3], MONTHS[m[2].toLowerCase()], +m[1]);
+    return null;
+  }
+  const iso = (y, mo, d) => (!y || !mo || !d || mo > 12 || d > 31) ? null : `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  function splitLine(line, sep) { const out = []; let cur = '', q = false; for (const ch of line) { if (ch === '"') q = !q; else if (ch === sep && !q) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out.map(x => x.trim()); }
+  function csv(text) {
+    text = text.replace(/^﻿/, '').trim(); const lines = text.split(/\r?\n/).filter(l => l.trim()); if (lines.length < 3) throw new Error('ข้อมูลน้อยเกินไป ต้องมีอย่างน้อย 3 แถว');
+    const sep = [',', ';', '\t'].map(s => [s, splitLine(lines[0], s).length]).sort((a, b) => b[1] - a[1])[0][0];
+    const head = splitLine(lines[0], sep).map(h => h.toLowerCase().replace(/[^a-z0-9.%]/g, ''));
+    const find = (...names) => head.findIndex(h => names.some(n => h === n || h.startsWith(n)));
+    const iD = find('date', 'datetime', 'time', 'timestamp'), iC = (() => { const a = head.findIndex(h => h === 'adjclose' || h === 'adj.close'); if (a >= 0) return a; return find('close', 'price', 'last', 'closingprice'); })();
+    const iO = find('open'), iH = find('high'), iL = find('low'), iV = find('vol', 'volume');
+    if (iD < 0 || iC < 0) throw new Error('หาไม่เจอคอลัมน์ Date และ Close/Price ในแถวหัวตาราง');
+    const raw = lines.slice(1).map(l => splitLine(l, sep));
+    const firsts = raw.map(r => (r[iD] || '').match(/^(\d{1,2})[-/.](\d{1,2})[-/.]\d{4}/)).filter(Boolean);
+    const hint = firsts.some(m => +m[1] > 12) ? 'dmy' : 'mdy';
+    const bars = [];
+    for (const r of raw) { const d = date(r[iD], hint), cl = num(r[iC]); if (!d || !(cl > 0)) continue; bars.push({ date: d, open: iO >= 0 ? num(r[iO]) || cl : cl, high: iH >= 0 ? num(r[iH]) || cl : cl, low: iL >= 0 ? num(r[iL]) || cl : cl, close: cl, volume: iV >= 0 ? num(r[iV]) || 0 : 0 }); }
+    return finalize(bars);
+  }
+  function finalize(bars) {
+    const map = new Map(); bars.forEach(b => map.set(b.date, b)); const out = [...map.values()].sort((a, b) => a.date < b.date ? -1 : 1);
+    if (out.length < 30) throw new Error(`ได้ข้อมูลที่ใช้ได้แค่ ${out.length} แถว (ต้องมีอย่างน้อย 30)`); return out;
+  }
+  function twelve(j) {
+    if (!j || j.status === 'error' || !Array.isArray(j.values)) throw new Error('Twelve Data: ' + ((j && j.message) || 'ไม่ได้รับข้อมูล'));
+    return finalize(j.values.map(v => ({ date: v.datetime.slice(0, 10), open: +v.open, high: +v.high, low: +v.low, close: +v.close, volume: +(v.volume || 0) })).filter(b => b.close > 0));
+  }
+  function alpha(j) {
+    if (!j) throw new Error('Alpha Vantage: ไม่ได้รับข้อมูล');
+    const msg = j['Error Message'] || j['Note'] || j['Information']; const key = Object.keys(j).find(k => /Time Series/i.test(k));
+    if (!key) throw new Error('Alpha Vantage: ' + (msg || 'ไม่พบข้อมูลราคา'));
+    return finalize(Object.entries(j[key]).map(([d, v]) => ({ date: d.slice(0, 10), open: +v['1. open'], high: +v['2. high'], low: +v['3. low'], close: +v['4. close'], volume: +(v['5. volume'] || 0) })).filter(b => b.close > 0));
+  }
+  return { csv, twelve, alpha, num, date };
+})();
+/*ENGINE-END*/
+
+// ===================== APP =====================
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('gq_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('gq_' + k, JSON.stringify(v)); } catch (e) { } },
+  del(k) { try { localStorage.removeItem('gq_' + k); } catch (e) { } },
+  keys() { try { return Object.keys(localStorage).filter(k => k.startsWith('gq_')); } catch (e) { return []; } }
+};
+const fmtPct = (x, d = 2) => x == null || isNaN(x) ? '—' : (x > 0 ? '+' : '') + (x * 100).toFixed(d) + '%';
+const fmtNum = (x, d = 2) => x == null || isNaN(x) ? '—' : (!isFinite(x) ? '∞' : x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }));
+const cls = x => x > 0 ? 'up' : x < 0 ? 'down' : '';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = 'none', 2600); }
+
+// ---------- Symbol handling ----------
+const SUFFIX = { BK: 'SET', T: 'TSE', HK: 'HKEX', TW: 'TWSE', TWO: 'TPEX', KS: 'KRX', KQ: 'KRX', L: 'LSE', DE: 'XETR', F: 'FWB', AS: 'EURONEXT', PA: 'EURONEXT', BR: 'EURONEXT', NS: 'NSE', BO: 'BSE', SI: 'SGX', SS: 'SSE', SZ: 'SZSE', TO: 'TSX', V: 'TSXV', AX: 'ASX', VN: 'HOSE', SW: 'SIX', MI: 'MIL', MC: 'BME', JK: 'IDX', KL: 'MYX' };
+function normalizeSymbol(raw) {
+  let s = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!s) return null;
+  if (s.includes(':')) return s;
+  const m = s.match(/^(.+)\.([A-Z]{1,3})$/);
+  if (m && SUFFIX[m[2]]) { let base = m[1]; if (m[2] === 'HK') base = String(parseInt(base, 10) || base); return SUFFIX[m[2]] + ':' + base; }
+  return s;
+}
+const US_EX = ['NASDAQ', 'NYSE', 'AMEX', 'NYSEARCA', 'ARCA', 'BATS', 'OTC', 'CBOE'];
+const AV_SUFFIX = { LSE: 'LON', XETR: 'DEX', TSX: 'TRT', TSXV: 'TRV', BSE: 'BSE', SSE: 'SHH', SZSE: 'SHZ' };
+function dataSymbolFor(tvSym, provider) {
+  const [ex, base] = tvSym.includes(':') ? tvSym.split(':') : ['', tvSym];
+  if (provider === 'av' && AV_SUFFIX[ex]) return base + '.' + AV_SUFFIX[ex];
+  return base;
+}
+function isUS(tvSym) { return !tvSym.includes(':') || US_EX.includes(tvSym.split(':')[0]); }
+
+const QUICK = [['NASDAQ:NVDA', 'NVDA'], ['NASDAQ:POET', 'POET'], ['NASDAQ:AAPL', 'AAPL'], ['SET:DELTA', 'DELTA'], ['SET:PTT', 'PTT'], ['SET:BDMS', 'BDMS'], ['TSE:7203', 'Toyota'], ['HKEX:700', 'Tencent'], ['TWSE:2330', 'TSMC'], ['EURONEXT:ASML', 'ASML']];
+let state = { symbol: 'NASDAQ:POET', bars: null, barsMeta: null, ppy: 252, newsMode: 'symbol', range: 'all', charts: {} };
+
+function renderQuick() {
+  $('quick-chips').innerHTML = '<span class="chip-label">ตัวอย่าง:</span>' + QUICK.map(([s, l]) => `<span class="chip" data-sym="${s}">${esc(l)}</span>`).join('');
+}
+function renderWatch() {
+  const w = store.get('watch', []); const el = $('watch-chips');
+  el.classList.toggle('hide', !w.length);
+  el.innerHTML = '<span class="chip-label">★ Watchlist:</span>' + w.map(s => `<span class="chip" data-sym="${esc(s)}">${esc(s)}<span class="x" data-rm="${esc(s)}" title="ลบ">×</span></span>`).join('');
+  const on = w.includes(state.symbol); $('btn-star').textContent = on ? '★ อยู่ใน Watchlist' : '☆ เพิ่ม Watchlist';
+}
+document.addEventListener('click', e => {
+  const rm = e.target.closest('[data-rm]'); if (rm) { e.stopPropagation(); store.set('watch', store.get('watch', []).filter(s => s !== rm.dataset.rm)); renderWatch(); return; }
+  const c = e.target.closest('[data-sym]'); if (c) selectSymbol(c.dataset.sym);
+  const inf = e.target.closest('[data-info]'); if (inf) showInfo(inf.dataset.info);
+});
+$('btn-star').onclick = () => { let w = store.get('watch', []); w = w.includes(state.symbol) ? w.filter(s => s !== state.symbol) : [state.symbol, ...w].slice(0, 30); store.set('watch', w); renderWatch(); };
+$('search-form').onsubmit = e => { e.preventDefault(); const s = normalizeSymbol($('search-input').value); if (s) { selectSymbol(s); $('search-input').value = ''; $('search-input').blur(); } };
+
+function selectSymbol(sym) {
+  state.symbol = sym; store.set('last', sym);
+  $('sym-title').textContent = sym;
+  $('tv-link').href = 'https://www.tradingview.com/symbols/' + encodeURIComponent(sym.replace(':', '-')) + '/';
+  renderWatch(); renderChartTab(); if (activeTab === 'news') renderNews();
+  newsDirty = activeTab !== 'news';
+  syncQuantSymbol();
+  if (activeTab !== 'chart' && activeTab !== 'quant' && activeTab !== 'news') switchTab('chart');
+}
+
+// ---------- TradingView widgets ----------
+const LOCALE = 'th_TH';
+function tvWidget(containerId, script, cfg) {
+  const host = $(containerId); host.innerHTML = '';
+  const box = document.createElement('div'); box.className = 'tradingview-widget-container'; box.style.height = '100%';
+  const inner = document.createElement('div'); inner.className = 'tradingview-widget-container__widget'; inner.style.height = '100%';
+  box.appendChild(inner);
+  const sc = document.createElement('script'); sc.type = 'text/javascript'; sc.async = true;
+  sc.src = 'https://s3.tradingview.com/external-embedding/embed-widget-' + script + '.js';
+  sc.innerHTML = JSON.stringify(Object.assign({ locale: LOCALE, colorTheme: 'dark', isTransparent: true }, cfg));
+  box.appendChild(sc); host.appendChild(box);
+}
+const pageUrl = () => location.protocol.startsWith('http') ? location.href.split('?')[0].split('#')[0] : '';
+function renderChartTab() {
+  const s = state.symbol;
+  tvWidget('tv-info', 'symbol-info', { symbol: s, width: '100%' });
+  tvWidget('tv-chart', 'advanced-chart', { autosize: true, symbol: s, interval: 'D', timezone: 'Asia/Bangkok', theme: 'dark', style: '1', backgroundColor: 'rgba(13,21,38,1)', gridColor: 'rgba(31,43,69,0.6)', withdateranges: true, range: '12M', allow_symbol_change: false, hide_side_toolbar: false, details: false, calendar: false, save_image: false, studies: ['MASimple@tv-basicstudies', 'BB@tv-basicstudies', 'RSI@tv-basicstudies', 'MACD@tv-basicstudies'], support_host: 'https://www.tradingview.com' });
+  tvWidget('tv-ta', 'technical-analysis', { interval: '1D', width: '100%', height: '100%', symbol: s, showIntervalTabs: true, displayMode: 'single' });
+  tvWidget('tv-profile', 'symbol-profile', { width: '100%', height: '100%', symbol: s });
+  tvWidget('tv-fin', 'financials', { width: '100%', height: '100%', symbol: s, displayMode: 'regular' });
+}
+let newsDirty = true;
+function renderNews() {
+  newsDirty = false;
+  const cfg = state.newsMode === 'symbol' ? { feedMode: 'symbol', symbol: state.symbol } : { feedMode: 'market', market: 'stock' };
+  tvWidget('tv-news', 'timeline', Object.assign({ displayMode: 'regular', width: '100%', height: '100%' }, cfg));
+}
+let screenerDone = false;
+function renderScreener() {
+  screenerDone = true;
+  const cfg = { width: '100%', height: '100%', defaultColumn: 'overview', defaultScreen: 'general', market: $('scr-market').value, showToolbar: true };
+  const u = pageUrl(); if (u) cfg.largeChartUrl = u;
+  tvWidget('tv-screener', 'screener', cfg);
+}
+$('scr-market').onchange = renderScreener;
+$('news-mode').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.newsMode = b.dataset.m; [...$('news-mode').children].forEach(x => x.classList.toggle('active', x === b)); renderNews(); };
+
+// ---------- Tabs ----------
+let activeTab = 'chart';
+function switchTab(t) {
+  activeTab = t;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  document.querySelectorAll('.tab').forEach(s => s.classList.toggle('active', s.id === 'tab-' + t));
+  if (t === 'news' && newsDirty) renderNews();
+  if (t === 'screener' && !screenerDone) renderScreener();
+  if (location.hash !== '#' + t) history.replaceState(null, '', '#' + t);
+}
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) switchTab(b.dataset.tab); };
+
+// ---------- Settings / keys ----------
+function openSettings() { $('key-td').value = store.get('key_td', ''); $('key-av').value = store.get('key_av', ''); $('key-msg').innerHTML = ''; $('settings').classList.add('open'); }
+$('btn-settings').onclick = openSettings;
+$('key-cancel').onclick = () => $('settings').classList.remove('open');
+$('key-save').onclick = () => { store.set('key_td', $('key-td').value.trim()); store.set('key_av', $('key-av').value.trim()); $('key-msg').innerHTML = '<div class="ok">บันทึกแล้ว ใช้ได้ทันทีในแท็บ Quant Lab</div>'; updateQuantHint(); };
+$('key-clear-cache').onclick = () => { store.keys().filter(k => k.startsWith('gq_cache_')).forEach(k => { try { localStorage.removeItem(k); } catch (e) { } }); $('key-msg').innerHTML = '<div class="ok">ล้างข้อมูลราคาที่เก็บไว้แล้ว</div>'; };
+
+// ---------- Info modal ----------
+const INFO = {
+  symbol: ['วิธีพิมพ์รหัสหุ้น', `<p>แบบที่แม่นที่สุดคือ <code>ตลาด:รหัส</code> เช่น <code>NASDAQ:POET</code>, <code>SET:PTT</code>, <code>TSE:7203</code></p><p>พิมพ์แบบ Yahoo ได้ด้วย เช่น <code>PTT.BK</code>, <code>7203.T</code>, <code>0700.HK</code>, <code>2330.TW</code>, <code>SAP.DE</code> แอปจะแปลงให้เอง หุ้นสหรัฐฯ พิมพ์แค่ <code>POET</code> ก็ได้</p><p>ถ้าไม่รู้รหัส ไปแท็บ Screener แล้วกดเลือกหุ้นจากรายชื่อ</p>`],
+  indicators: ['อินดิเคเตอร์ในกราฟ', `<p>กราฟเปิดมาพร้อม <b>SMA</b>, <b>Bollinger Bands</b>, <b>RSI</b> และ <b>MACD</b></p><ul><li>กดชื่ออินดิเคเตอร์บนกราฟ → ⚙ เพื่อเปลี่ยนค่า เช่น SMA 50 หรือ 200</li><li>กด <b>fx Indicators</b> ด้านบนเพื่อเพิ่ม EMA, Stochastic, Ichimoku, VWAP, Volume Profile ฯลฯ</li><li>คำอธิบายการตีความแต่ละตัวอยู่ในแท็บคู่มือ</li></ul>`],
+  ta_gauge: ['สรุปสัญญาณเทคนิค', `<p>TradingView นับสัญญาณจากเส้นค่าเฉลี่ยประมาณ 15 เส้น และ Oscillator ประมาณ 11 ตัว (RSI, MACD, Stochastic ฯลฯ) แล้วสรุปเป็น Strong Sell → Strong Buy</p><p>ใช้ดูภาพรวมเร็วๆ ได้ แต่อินดิเคเตอร์หลายตัวคำนวณจากราคาชุดเดียวกัน จึงมักชี้ไปทางเดียวกันอยู่แล้ว เปลี่ยนแท็บ 1D / 1W ด้านบน widget เพื่อดูแนวโน้มต่างช่วงเวลา</p>`],
+  fundamentals: ['งบการเงิน', `<p>รายได้ กำไร อัตรากำไร และอัตราส่วนสำคัญจาก TradingView</p><ul><li><b>P/E</b>: ราคา ÷ กำไรต่อหุ้น ยิ่งสูงยิ่งแพง (เทียบกับหุ้นในกลุ่มเดียวกัน)</li><li><b>P/B</b>: ราคา ÷ มูลค่าทางบัญชี</li><li><b>ROE</b>: กำไร ÷ ส่วนผู้ถือหุ้น วัดประสิทธิภาพการทำกำไร</li><li><b>D/E</b>: หนี้ ÷ ส่วนผู้ถือหุ้น สูงไป = ความเสี่ยงการเงินสูง</li></ul><p>บางหุ้นหรือบางตลาดอาจไม่มีข้อมูลส่วนนี้ใน widget</p>`],
+  datasource: ['แหล่งข้อมูลราคาสำหรับ Quant', `<ul><li><b>Twelve Data</b>: ฟรี 800 ครั้ง/วัน · แพลนฟรีครอบคลุมเฉพาะหุ้นสหรัฐฯ · ดึงย้อนหลังได้สูงสุด 5,000 แท่ง (~20 ปีรายวัน)</li><li><b>Alpha Vantage</b>: ฟรี 25 ครั้ง/วัน · หลายตลาด (ใส่ suffix เช่น <code>TSCO.LON</code>, <code>SAP.DEX</code>, <code>600519.SHH</code>) · รายวันได้ 100 แท่งล่าสุด รายสัปดาห์ได้ย้อนหลังยาว · กด "ค้นหารหัส" เพื่อหารหัสที่ถูก</li><li><b>CSV</b>: ใช้ได้ทุกตลาด รวมหุ้นไทย เช่น ไฟล์จาก Investing.com</li></ul><p>ข้อมูลที่โหลดแล้วจะเก็บในเครื่อง 12 ชั่วโมง เพื่อไม่ให้เปลืองโควตา</p>`],
+  backtest: ['Backtest คืออะไร', `<p>จำลองว่าถ้าใช้กฎซื้อขายนี้กับราคาจริงในอดีต ผลจะเป็นอย่างไร</p><ul><li>ตัดสินใจจากราคาปิดของวันนั้น แล้ว<b>ซื้อขายที่ราคาเปิดวันถัดไป</b> (ไม่แอบใช้ข้อมูลอนาคต)</li><li>ซื้อเต็มจำนวนเงินทุก ครั้ง · ถือได้ทีละสถานะ · ไม่มี Short</li><li>หักค่าธรรมเนียมตามที่กรอกทั้งขาซื้อและขาขาย</li></ul><p><b>อ่านผล:</b> เทียบกับ "ซื้อแล้วถือ" ดูทั้งผลตอบแทน, Sharpe และ Max Drawdown กลยุทธ์ที่ได้กำไรน้อยกว่าเล็กน้อยแต่ Drawdown ครึ่งเดียว อาจดีกว่าในทางปฏิบัติ</p><p class="warn">ระวัง Overfitting: ปรับค่าจนผลสวยกับหุ้นตัวเดียว มักใช้ไม่ได้ในอนาคต</p>`],
+  fee: ['ค่าธรรมเนียม', `<p>คิดต่อการซื้อหรือขายหนึ่งครั้ง โบรกเกอร์ไทยออนไลน์ประมาณ 0.15–0.17% บวก VAT · หุ้นสหรัฐฯ ผ่านโบรกไทยมักมีค่าขั้นต่ำต่อครั้ง · ใส่ค่าที่ใกล้ของจริงเพื่อให้ Backtest สมจริง (กลยุทธ์ที่ซื้อขายบ่อยจะโดนค่าธรรมเนียมกินกำไรมาก)</p>`],
+  cagr: ['CAGR', `<p>ผลตอบแทนเฉลี่ยทบต้นต่อปี เช่น 3 ปีโต +72.8% = CAGR 20% ต่อปี ใช้เทียบหุ้นหรือกลยุทธ์ที่ระยะเวลาไม่เท่ากัน</p>`],
+  vol: ['ความผันผวนต่อปี (Volatility)', `<p>ส่วนเบี่ยงเบนมาตรฐานของผลตอบแทน ปรับเป็นรายปี ดัชนีหุ้นใหญ่มักอยู่ราว 15–20% · หุ้นเทคโนโลยีขนาดเล็กอาจเกิน 60–100% ยิ่งสูง ยิ่งควรถือขนาดเล็ก</p>`],
+  sharpe: ['Sharpe Ratio', `<p>ผลตอบแทนเฉลี่ย ÷ ความผันผวน (ปรับเป็นรายปี ไม่หักอัตราดอกเบี้ยไร้ความเสี่ยง)</p><ul><li>&lt; 0.5 = ผลตอบแทนไม่คุ้มความเสี่ยง</li><li>0.5–1 = พอใช้</li><li>&gt; 1 = ดี</li><li>&gt; 2 ใน Backtest = น่าสงสัยว่า Overfit</li></ul>`],
+  sortino: ['Sortino Ratio', `<p>คล้าย Sharpe แต่นับเฉพาะความผันผวนขาลง เหมาะกับหุ้นที่แกว่งขึ้นแรงแต่ลงไม่มาก</p>`],
+  mdd: ['Max Drawdown', `<p>การลดลงจากจุดสูงสุดถึงจุดต่ำสุดที่ลึกที่สุดในช่วงข้อมูล เช่น −45% แปลว่าเคยมีช่วงที่พอร์ตหายไปเกือบครึ่ง</p><p>ถามตัวเองว่า ถ้าเห็นพอร์ตลดลงขนาดนี้จริง จะทนถือต่อได้ไหม ถ้าไม่ได้ ให้ลดขนาดการลงทุน</p>`],
+  winrate: ['Win Rate', `<p>สัดส่วนไม้ที่ปิดแล้วได้กำไร ต้องดูคู่กับ Profit Factor: Win Rate 35% ก็ทำกำไรได้ถ้าไม้ที่ชนะได้มากกว่าไม้ที่แพ้หลายเท่า</p>`],
+  pf: ['Profit Factor', `<p>ผลรวม % กำไรของไม้ที่ชนะ ÷ ผลรวม % ขาดทุนของไม้ที่แพ้ · มากกว่า 1 = ระบบทำกำไร · มากกว่า 1.5 ถือว่าดี · ถ้าจำนวนไม้น้อยกว่า ~20 ค่านี้ยังเชื่อถือไม่ได้มาก</p>`],
+  exposure: ['Exposure', `<p>สัดส่วนเวลาที่มีหุ้นอยู่ในมือ ระบบที่ Exposure 40% แต่ได้ผลใกล้เคียงซื้อแล้วถือ แปลว่าใช้เงินมีประสิทธิภาพกว่า (ช่วงที่เหลือเงินว่างไปทำอย่างอื่นได้)</p>`],
+  var: ['Value at Risk (VaR)', `<p>"ใน 1 วัน (หรือ 1 สัปดาห์) มีโอกาส 95% ที่จะขาดทุนไม่เกินเท่านี้" คำนวณจากผลตอบแทนจริงในอดีต</p><ul><li><b>Historical VaR</b>: ใช้ผลตอบแทนจริงที่เคยเกิด ไม่ต้องสมมติการกระจาย</li><li><b>Parametric VaR</b>: สมมติว่าเป็นการกระจายแบบปกติ มักประเมินต่ำกว่าความจริงในหุ้นที่ชอบร่วงแรง</li><li><b>CVaR (Expected Shortfall)</b>: ถ้าวันแย่ๆ นั้นเกิดขึ้นจริง ขาดทุนเฉลี่ยเท่าไร (สำคัญกว่า VaR)</li></ul><p>อีก 5% ของวันขาดทุนได้มากกว่า VaR เสมอ VaR ไม่ใช่ขาดทุนสูงสุด</p>`],
+  mc: ['Monte Carlo Simulation', `<p>จำลองเส้นทางราคาในอนาคตหลายร้อยถึงหลายพันแบบ จากพฤติกรรมผลตอบแทนในอดีต</p><ul><li><b>Bootstrap</b>: สุ่มหยิบผลตอบแทนรายวันที่เคยเกิดจริงมาเรียงใหม่ เก็บลักษณะ "วันร่วงแรง" ไว้ได้</li><li><b>GBM</b>: สมมติผลตอบแทนเป็นการกระจายแบบปกติ (โมเดลมาตรฐานในตำรา)</li></ul><p>ใช้ดู <b>ความกว้างของช่วงราคาที่เป็นไปได้</b> ไม่ใช่การทำนาย ถ้าช่วงที่ผ่านมาหุ้นขึ้นแรง โมเดลจะสมมติว่าขึ้นต่อ ซึ่งมักไม่จริง ควรดูแถบ 5%–95% มากกว่าเส้นกลาง</p>`],
+  news: ['ข่าว', `<p>ข่าวจริงจากผู้ให้บริการข่าวที่ TradingView รวบรวม (เช่น Reuters, Benzinga, สำนักข่าวในแต่ละประเทศ) กดหัวข่าวเพื่ออ่านฉบับเต็ม</p><p>หุ้นเล็กหรือหุ้นบางตลาดอาจมีข่าวน้อย ลองสลับเป็น "ข่าวตลาดหุ้นทั้งหมด" · ข่าวสำคัญที่มักขยับราคา: ประกาศงบ, การเพิ่มทุน, สัญญาลูกค้ารายใหญ่, การเปลี่ยนแปลงผู้บริหาร</p>`],
+  screener: ['Screener', `<p>คัดกรองหุ้นจริงทั้งตลาดของ TradingView</p><ul><li>แท็บด้านบน: Overview, Performance, Valuation, Dividends, Margins, Income statement, Balance sheet, Oscillators, Trend-following</li><li>กดหัวคอลัมน์เพื่อเรียงลำดับ · ปุ่ม Filter เพื่อตั้งเงื่อนไข เช่น P/E &lt; 15, Market cap &gt; 1B</li><li>กดชื่อหุ้นเพื่อเปิดกราฟในแอปนี้ (เมื่อเปิดแอปผ่านลิงก์เว็บ)</li></ul>`],
+  possize: ['Position Sizing', `<p>คำนวณว่าควรซื้อกี่หุ้น ให้ถ้าราคาลงถึง Stop loss จะเสียไม่เกิน % ที่ตั้งไว้ของพอร์ต</p><p><b>สูตร:</b> จำนวนหุ้น = (พอร์ต × % เสี่ยง) ÷ (ราคาซื้อ − Stop) แล้วปัดลงเป็นหน่วยซื้อขาย</p><p>วิธีนี้ทำให้หุ้นที่แกว่งแรง (Stop ห่าง) ถูกซื้อน้อยลงอัตโนมัติ</p>`],
+};
+function showInfo(k) { const v = INFO[k]; if (!v) return; $('modal-body').innerHTML = `<h2>${v[0]}</h2>${v[1]}`; $('modal').classList.add('open'); }
+$('modal-close').onclick = () => $('modal').classList.remove('open');
+['modal', 'settings'].forEach(id => $(id).addEventListener('click', e => { if (e.target.id === id) $(id).classList.remove('open'); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('modal').classList.remove('open'); $('settings').classList.remove('open'); } });
+
+// ---------- Quant data loading ----------
+function syncQuantSymbol() {
+  const p = $('q-provider').value;
+  if (p === 'csv') { if (!$('q-csv-name').value) $('q-csv-name').placeholder = 'ตั้งชื่อ เช่น ' + state.symbol; }
+  else $('q-symbol').value = dataSymbolFor(state.symbol, p);
+  updateQuantHint();
+}
+function updateQuantHint() {
+  const p = $('q-provider').value; const h = $('q-hint'); const sym = state.symbol;
+  $('q-csv-wrap').classList.toggle('hide', p !== 'csv'); $('q-sym-wrap').classList.toggle('hide', p === 'csv'); $('q-tf-wrap').classList.toggle('hide', p === 'csv');
+  let msg = '';
+  if (p === 'td') {
+    msg = store.get('key_td', '') ? '' : '<span class="warn">ยังไม่มี Twelve Data key</span> — กด ⚙ API keys ด้านบน (มีวิธีสมัครฟรีในแท็บคู่มือ) · ';
+    if (!isUS(sym)) msg += `<span class="warn">${esc(sym)} ไม่ใช่หุ้นสหรัฐฯ</span> แพลนฟรีของ Twelve Data จะไม่ให้ข้อมูล ลอง Alpha Vantage หรือ CSV แทน`;
+    else msg += 'ดึงย้อนหลังสูงสุด 5,000 แท่ง';
+  } else if (p === 'av') {
+    msg = store.get('key_av', '') ? '' : '<span class="warn">ยังไม่มี Alpha Vantage key</span> — กด ⚙ API keys · ';
+    msg += 'รายวัน = 100 แท่งล่าสุด, รายสัปดาห์ = ย้อนหลังยาว · หุ้นนอกสหรัฐฯ ต้องใช้รหัสแบบ Alpha Vantage <button class="btn sm" id="av-search" type="button">🔍 ค้นหารหัส</button>';
+  } else msg = 'ข้อมูลอยู่ในเครื่องคุณ ไม่ต้องใช้ API key';
+  h.innerHTML = msg;
+  const b = $('av-search'); if (b) b.onclick = avSearch;
+}
+$('q-provider').onchange = () => { syncQuantSymbol(); };
+function setStatus(html) { $('q-status').innerHTML = html; }
+
+async function getJSON(url) {
+  const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json();
+}
+async function avSearch() {
+  const key = store.get('key_av', ''); if (!key) { openSettings(); return; }
+  const kw = (state.symbol.split(':')[1] || state.symbol);
+  setStatus('<div class="note">กำลังค้นหารหัสใน Alpha Vantage… (ใช้โควตา 1 ครั้ง)</div>');
+  try {
+    const j = await getJSON(`https://www.alphavantage.co/query?function=SYMBOL_SEARCH&keywords=${encodeURIComponent(kw)}&apikey=${encodeURIComponent(key)}`);
+    const m = j.bestMatches || []; if (!m.length) { setStatus(`<div class="alert">${esc(j.Note || j.Information || 'ไม่พบรหัสนี้ใน Alpha Vantage')} — ลองใช้ไฟล์ CSV</div>`); return; }
+    setStatus('<div class="note">เลือกรหัสที่ตรงกับหุ้นของคุณ:<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">' + m.slice(0, 10).map(x => `<span class="chip" data-avsym="${esc(x['1. symbol'])}">${esc(x['1. symbol'])} · ${esc(x['2. name']).slice(0, 34)} · ${esc(x['4. region'])}</span>`).join('') + '</div></div>');
+    document.querySelectorAll('[data-avsym]').forEach(el => el.onclick = () => { $('q-symbol').value = el.dataset.avsym; setStatus(''); toast('เลือก ' + el.dataset.avsym + ' แล้ว กด "โหลดข้อมูล"'); });
+  } catch (e) { setStatus(`<div class="err">ค้นหาไม่สำเร็จ: ${esc(e.message)}</div>`); }
+}
+
+async function loadData() {
+  const p = $('q-provider').value; const tf = $('q-tf').value; let bars, label, src;
+  const btn = $('q-load'); btn.disabled = true;
+  try {
+    if (p === 'csv') {
+      const f = $('q-csv-file').files[0]; const txt = f ? await f.text() : $('q-csv-text').value;
+      if (!txt.trim()) throw new Error('เลือกไฟล์หรือวางข้อความ CSV ก่อน');
+      bars = Parse.csv(txt); label = $('q-csv-name').value.trim() || state.symbol; src = 'ไฟล์ CSV';
+    } else {
+      const sym = $('q-symbol').value.trim().toUpperCase(); if (!sym) throw new Error('กรอกรหัสก่อน');
+      const key = store.get(p === 'td' ? 'key_td' : 'key_av', ''); if (!key) { openSettings(); throw new Error('ต้องใส่ API key ก่อน (ปุ่ม ⚙ API keys)'); }
+      const ck = `cache_${p}_${sym}_${tf}`; const cached = store.get(ck, null);
+      if (cached && Date.now() - cached.t < 12 * 3600e3) { bars = cached.bars; src = (p === 'td' ? 'Twelve Data' : 'Alpha Vantage') + ' (จากที่เก็บไว้ในเครื่อง)'; }
+      else {
+        setStatus('<div class="note">กำลังโหลดราคาจริง…</div>');
+        if (p === 'td') { bars = Parse.twelve(await getJSON(`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(sym)}&interval=${tf}&outputsize=5000&order=asc&apikey=${encodeURIComponent(key)}`)); src = 'Twelve Data'; }
+        else { const fn = tf === '1week' ? 'TIME_SERIES_WEEKLY' : 'TIME_SERIES_DAILY'; bars = Parse.alpha(await getJSON(`https://www.alphavantage.co/query?function=${fn}&symbol=${encodeURIComponent(sym)}&apikey=${encodeURIComponent(key)}`)); src = 'Alpha Vantage'; }
+        store.set(ck, { t: Date.now(), bars });
+      }
+      label = sym;
+    }
+    const days = (new Date(bars[bars.length - 1].date) - new Date(bars[0].date)) / 864e5;
+    const avgGap = days / (bars.length - 1);
+    state.ppy = avgGap > 25 ? 12 : avgGap > 5 ? 52 : 252;
+    state.allBars = bars; state.barsMeta = { label, src };
+    applyRange();
+  } catch (e) {
+    let m = e.message; if (/Failed to fetch|NetworkError|Load failed/i.test(m)) m = 'เชื่อมต่อผู้ให้บริการข้อมูลไม่ได้ อาจเป็นเพราะเครือข่ายบริษัทบล็อกเว็บนี้ ลองเปิดจากมือถือ (ปิด Wi-Fi บริษัท) หรือใช้ไฟล์ CSV';
+    setStatus(`<div class="err">${esc(m)}</div>`);
+  } finally { btn.disabled = false; }
+}
+$('q-load').onclick = loadData;
+$('q-range').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.range = b.dataset.r; [...$('q-range').children].forEach(x => x.classList.toggle('active', x === b)); if (state.allBars) applyRange(); };
+
+function applyRange() {
+  let bars = state.allBars;
+  if (state.range !== 'all') { const cut = new Date(bars[bars.length - 1].date); cut.setFullYear(cut.getFullYear() - +state.range); const c = cut.toISOString().slice(0, 10); const sl = bars.filter(b => b.date >= c); if (sl.length >= 30) bars = sl; }
+  state.bars = bars; const m = state.barsMeta; const unit = state.ppy === 52 ? 'สัปดาห์' : state.ppy === 12 ? 'เดือน' : 'วัน';
+  const short = state.allBars.length < 250 && state.ppy === 252;
+  setStatus(`<div class="ok">✓ ${esc(m.label)} · ${esc(m.src)} · ${bars.length.toLocaleString()} แท่ง (${unit}) · ${bars[0].date} ถึง ${bars[bars.length - 1].date} · ปิดล่าสุด <b class="mono">${fmtNum(bars[bars.length - 1].close)}</b></div>` + (short ? '<div class="alert" style="margin-top:6px">ข้อมูลรายวันน้อยกว่า 1 ปี ผลสถิติและ Backtest จะเชื่อถือได้น้อย ถ้าใช้ Alpha Vantage ลองเปลี่ยนเป็น "รายสัปดาห์"</div>' : ''));
+  $('q-empty').classList.add('hide'); $('q-body').classList.remove('hide');
+  $('mc-h-l').textContent = 'จำนวน' + unit + 'ข้างหน้า';
+  if (state.ppy === 52 && +$('mc-h').value === 60) $('mc-h').value = 26;
+  renderStats(); runBacktest(); renderVaR(); runMC();
+}
+
+// ---------- Quant renderers ----------
+const statCard = (k, v, sub = '', info = '', c = '') => `<div class="stat"><div class="k">${k}${info ? ` <button class="info" data-info="${info}" type="button">i</button>` : ''}</div><div class="v ${c}">${v}</div>${sub ? `<div class="s">${sub}</div>` : ''}</div>`;
+function renderStats() {
+  const s = Q.assetStats(state.bars, state.ppy); const u = state.ppy === 52 ? 'สัปดาห์' : 'วัน';
+  $('q-stats-sub').textContent = `· คำนวณจาก ${state.bars.length.toLocaleString()} แท่ง (${s.years.toFixed(1)} ปี)`;
+  $('q-stats').innerHTML = [
+    statCard('ผลตอบแทนรวม', fmtPct(s.total, 1), `${state.bars[0].date} → ล่าสุด`, '', cls(s.total)),
+    statCard('CAGR (ต่อปี)', fmtPct(s.cagr, 1), '', 'cagr', cls(s.cagr)),
+    statCard('ความผันผวนต่อปี', fmtPct(s.vol, 1).replace('+', ''), '', 'vol'),
+    statCard('Sharpe Ratio', fmtNum(s.sharpe), 'Sortino ' + fmtNum(s.sortino), 'sharpe'),
+    statCard('Max Drawdown', fmtPct(s.mdd, 1), `${state.bars[s.start].date} → ${state.bars[s.end].date}`, 'mdd', 'down'),
+    statCard('ห่างจากจุดสูงสุด', fmtPct(s.curDD, 1), 'ของช่วงข้อมูลนี้', '', cls(s.curDD)),
+    statCard(`${u}ที่ดีที่สุด / แย่ที่สุด`, `<span class="up">${fmtPct(s.best, 1)}</span> / <span class="down">${fmtPct(s.worst, 1)}</span>`, `${u}ที่ขึ้น ${(s.posPct * 100).toFixed(0)}%`),
+    statCard('สถานะแนวโน้ม', s.aboveSMA == null ? '—' : s.aboveSMA ? '<span class="up">เหนือ SMA' + s.smaLen + '</span>' : '<span class="down">ใต้ SMA' + s.smaLen + '</span>', `RSI(14) = ${fmtNum(s.rsi, 1)} · Momentum 12-1 ${fmtPct(s.mom12_1, 0)}`),
+  ].join('');
+}
+
+const STRAT = {
+  sma: { p1: ['เส้นเร็ว (SMA)', 20], p2: ['เส้นช้า (SMA)', 50], d: 'ถือหุ้นเมื่อ SMA เส้นเร็วอยู่เหนือเส้นช้า ขายเมื่อตัดลง (ตาม Trend) · ค่าคลาสสิก 50/200 = Golden/Death Cross' },
+  rsi: { p1: ['RSI กี่วัน', 14], p2: ['ซื้อเมื่อ RSI <', 30], p3: ['ขายเมื่อ RSI >', 70], d: 'ซื้อเมื่อ RSI ต่ำกว่าเกณฑ์ (ขายมากเกินไป) แล้วขายเมื่อ RSI สูงกว่าเกณฑ์ (สวนเทรนด์ระยะสั้น) · มักได้ผลดีกับหุ้นที่แกว่งในกรอบ' },
+  bb: { p1: ['จำนวนวัน', 20], p2: ['ความกว้าง (SD)', 2], d: 'ซื้อเมื่อราคาปิดต่ำกว่ากรอบล่าง Bollinger แล้วขายเมื่อกลับขึ้นเหนือเส้นกลาง (SMA)' },
+  macd: { p1: ['EMA เร็ว', 12], p2: ['EMA ช้า', 26], d: 'ถือหุ้นเมื่อเส้น MACD อยู่เหนือเส้น Signal (EMA 9 ของ MACD) ขายเมื่อตัดลง' },
+};
+function setStratUI() {
+  const s = STRAT[$('bt-strat').value];
+  $('bt-p1-l').textContent = s.p1[0]; $('bt-p1').value = s.p1[1]; $('bt-p2-l').textContent = s.p2[0]; $('bt-p2').value = s.p2[1];
+  $('bt-p3-wrap').classList.toggle('hide', !s.p3); if (s.p3) { $('bt-p3-l').textContent = s.p3[0]; $('bt-p3').value = s.p3[1]; }
+  $('bt-desc').textContent = s.d + ' · ซื้อขายที่ราคาเปิดของแท่งถัดไป';
+}
+$('bt-strat').onchange = () => { setStratUI(); if (state.bars) runBacktest(); };
+$('bt-run').onclick = () => state.bars && runBacktest();
+
+function mkChart(id, cfg) { if (typeof Chart === 'undefined') return; if (state.charts[id]) state.charts[id].destroy(); state.charts[id] = new Chart($(id), cfg); }
+const baseOpts = (extra = {}) => Object.assign({ responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { labels: { color: '#cbd5e1', boxWidth: 12 } } }, scales: { x: { ticks: { color: '#7f90ad', maxTicksLimit: 7, maxRotation: 0 }, grid: { color: 'rgba(31,43,69,.5)' } }, y: { ticks: { color: '#7f90ad' }, grid: { color: 'rgba(31,43,69,.5)' } } } }, extra);
+
+function runBacktest() {
+  const st = $('bt-strat').value; const p = { p1: +$('bt-p1').value, p2: +$('bt-p2').value, p3: +$('bt-p3').value };
+  if (st === 'sma' && p.p1 >= p.p2) { toast('เส้นเร็วต้องน้อยกว่าเส้นช้า'); return; }
+  const need = st === 'sma' ? p.p2 : st === 'macd' ? p.p2 + 9 : p.p1; if (need >= state.bars.length - 5) { toast('ข้อมูลไม่พอสำหรับค่าพารามิเตอร์นี้'); return; }
+  const r = Q.backtest(state.bars, st, p, { capital: +$('bt-cap').value || 100000, feePct: +$('bt-fee').value || 0, ppy: state.ppy });
+  $('bt-out').classList.remove('hide');
+  const better = r.s.total > r.b.total;
+  $('bt-metrics').innerHTML = [
+    statCard('ผลตอบแทนกลยุทธ์', fmtPct(r.s.total, 1), `กำไร ${fmtNum(r.eq[r.eq.length - 1] - (+$('bt-cap').value || 100000), 0)}`, '', cls(r.s.total)),
+    statCard('ซื้อแล้วถือ (B&H)', fmtPct(r.b.total, 1), better ? 'กลยุทธ์ชนะ B&H' : 'B&H ชนะกลยุทธ์', '', cls(r.b.total)),
+    statCard('CAGR กลยุทธ์ / B&H', `${fmtPct(r.s.cagr, 1)}`, `B&H ${fmtPct(r.b.cagr, 1)}`, 'cagr', cls(r.s.cagr)),
+    statCard('Sharpe กลยุทธ์ / B&H', fmtNum(r.s.sharpe), `B&H ${fmtNum(r.b.sharpe)}`, 'sharpe'),
+    statCard('Max Drawdown', fmtPct(r.s.mdd, 1), `B&H ${fmtPct(r.b.mdd, 1)}`, 'mdd', 'down'),
+    statCard('Win Rate', isNaN(r.winRate) ? '—' : (r.winRate * 100).toFixed(0) + '%', `${r.n} ไม้ที่ปิดแล้ว${r.open ? ' + ถืออยู่ 1' : ''}`, 'winrate'),
+    statCard('Profit Factor', fmtNum(r.profitFactor), r.n < 20 ? 'จำนวนไม้ยังน้อย' : '', 'pf'),
+    statCard('Exposure', (r.exposure * 100).toFixed(0) + '%', 'สัดส่วนเวลาที่ถือหุ้น', 'exposure'),
+  ].join('');
+  const labels = state.bars.map(b => b.date);
+  mkChart('bt-equity', { type: 'line', data: { labels, datasets: [{ label: 'กลยุทธ์', data: r.eq, borderColor: '#22d3ee', borderWidth: 1.6, pointRadius: 0 }, { label: 'ซื้อแล้วถือ', data: r.bh, borderColor: '#94a3b8', borderWidth: 1.2, borderDash: [4, 3], pointRadius: 0 }] }, options: baseOpts() });
+  const buys = new Array(labels.length).fill(null), sells = new Array(labels.length).fill(null); const idx = new Map(labels.map((d, i) => [d, i]));
+  [...r.trades, ...(r.open ? [r.open] : [])].forEach(t => { buys[idx.get(t.entryDate)] = t.entry; if (t.exitDate) sells[idx.get(t.exitDate)] = t.exit; });
+  mkChart('bt-price', { type: 'line', data: { labels, datasets: [{ label: 'ราคาปิด', data: state.bars.map(b => b.close), borderColor: '#cbd5e1', borderWidth: 1.1, pointRadius: 0 }, { label: 'ซื้อ', data: buys, showLine: false, pointStyle: 'triangle', pointRadius: 6, pointBackgroundColor: '#22c55e', borderColor: '#22c55e' }, { label: 'ขาย', data: sells, showLine: false, pointStyle: 'triangle', rotation: 180, pointRadius: 6, pointBackgroundColor: '#ef4444', borderColor: '#ef4444' }] }, options: baseOpts() });
+  const rows = [...(r.open ? [r.open] : []), ...[...r.trades].reverse()];
+  $('bt-log').innerHTML = '<tr><th>ซื้อ</th><th>ราคา</th><th>ขาย</th><th>ราคา</th><th>%</th><th>แท่ง</th></tr>' + (rows.length ? rows.map(t => `<tr><td class="mono">${t.entryDate}</td><td class="mono">${fmtNum(t.entry)}</td><td class="mono">${t.exitDate || '<span class="warn">ถืออยู่</span>'}</td><td class="mono">${fmtNum(t.exit)}</td><td class="mono ${cls(t.ret)}">${fmtPct(t.ret, 1)}</td><td class="mono">${t.bars}</td></tr>`).join('') : '<tr><td colspan="6" class="muted">ไม่มีสัญญาณในช่วงนี้</td></tr>');
+}
+
+function renderVaR() {
+  const conf = +$('var-conf').value, amt = +$('var-amt').value || 0; const v = Q.valueAtRisk(state.bars.map(b => b.close), conf); const u = state.ppy === 52 ? 'สัปดาห์' : 'วัน';
+  $('var-out').innerHTML = [
+    statCard(`Historical VaR / ${u}`, fmtPct(-v.hist), `≈ ${fmtNum(v.hist * amt, 0)}`, 'var', 'down'),
+    statCard(`Parametric VaR / ${u}`, fmtPct(-v.param), `≈ ${fmtNum(v.param * amt, 0)}`, 'var', 'down'),
+    statCard('CVaR (ขาดทุนเฉลี่ยวันแย่)', fmtPct(-v.cvar), `≈ ${fmtNum(v.cvar * amt, 0)}`, 'var', 'down'),
+  ].join('');
+  const r = v.returns; const lo = Q.quantile(r, 0.002), hi = Q.quantile(r, 0.998); const B = 40; const w = (hi - lo) / B || 1e-6;
+  const counts = new Array(B).fill(0); r.forEach(x => { const k = Math.min(B - 1, Math.max(0, Math.floor((x - lo) / w))); counts[k]++; });
+  const centers = counts.map((_, i) => lo + w * (i + 0.5));
+  mkChart('var-hist', { type: 'bar', data: { labels: centers.map(c => (c * 100).toFixed(1) + '%'), datasets: [{ label: 'จำนวน' + u, data: counts, backgroundColor: centers.map(c => c <= -v.hist ? '#ef4444' : 'rgba(34,211,238,.55)'), borderWidth: 0, barPercentage: 1, categoryPercentage: 1 }] }, options: baseOpts({ plugins: { legend: { display: false } } }) });
+}
+$('var-conf').onchange = () => state.bars && renderVaR(); $('var-amt').oninput = () => state.bars && renderVaR();
+
+function runMC() {
+  const h = Math.max(1, Math.min(1000, +$('mc-h').value || 60)), n = Math.max(100, Math.min(5000, +$('mc-n').value || 1000));
+  const m = Q.monteCarlo(state.bars.map(b => b.close), h, n, $('mc-m').value);
+  $('mc-out').innerHTML = [
+    statCard('โอกาสราคาสูงกว่าวันนี้', (m.probUp * 100).toFixed(0) + '%', `โอกาสลดลงเกิน 20%: ${(m.probDown20 * 100).toFixed(0)}%`, 'mc'),
+    statCard('ค่ากลาง (Median)', fmtNum(m.p50[h]), `ปัจจุบัน ${fmtNum(m.S0)}`, '', cls(m.p50[h] - m.S0)),
+    statCard('ช่วง 90% (5%–95%)', `${fmtNum(m.p5[h])} – ${fmtNum(m.p95[h])}`, `${fmtPct(m.p5[h] / m.S0 - 1, 0)} ถึง ${fmtPct(m.p95[h] / m.S0 - 1, 0)}`),
+  ].join('');
+  const labels = Array.from({ length: h + 1 }, (_, i) => i === 0 ? 'วันนี้' : '+' + i);
+  const ds = m.samples.slice(0, 30).map(p => ({ data: p, borderColor: 'rgba(148,163,184,.18)', borderWidth: 1, pointRadius: 0, label: '_s' }));
+  ds.push({ label: '95%', data: m.p95, borderColor: 'rgba(34,197,94,.9)', borderWidth: 1.4, pointRadius: 0, fill: false });
+  ds.push({ label: 'Median', data: m.p50, borderColor: '#22d3ee', borderWidth: 2, pointRadius: 0 });
+  ds.push({ label: '5%', data: m.p5, borderColor: 'rgba(239,68,68,.9)', borderWidth: 1.4, pointRadius: 0, fill: '-2', backgroundColor: 'rgba(34,211,238,.07)' });
+  mkChart('mc-chart', { type: 'line', data: { labels, datasets: ds }, options: baseOpts({ plugins: { legend: { labels: { color: '#cbd5e1', boxWidth: 12, filter: i => i.text !== '_s' } }, tooltip: { filter: i => i.dataset.label !== '_s' } } }) });
+}
+$('mc-run').onclick = () => state.bars && runMC();
+
+// ---------- Money management ----------
+function calcPM() {
+  const cap = +$('pm-cap').value, risk = +$('pm-risk').value / 100, e = +$('pm-entry').value, s = +$('pm-stop').value, t = +$('pm-target').value, lot = Math.max(1, +$('pm-lot').value || 1), fee = +$('pm-fee').value / 100;
+  const msg = []; const per = e - s;
+  if (!(cap > 0 && e > 0 && s > 0)) { $('pm-out').innerHTML = ''; $('pm-msg').innerHTML = ''; return; }
+  if (per <= 0) { $('pm-out').innerHTML = ''; $('pm-msg').innerHTML = '<div class="err">Stop loss ต้องต่ำกว่าราคาซื้อ (สำหรับการซื้อ)</div>'; return; }
+  const perAll = per + e * fee; let sh = Math.floor(cap * risk / perAll / lot) * lot; let capped = false;
+  if (sh * e > cap) { sh = Math.floor(cap / e / lot) * lot; capped = true; }
+  const val = sh * e, loss = sh * perAll, rr = t > e ? (t - e) / per : NaN;
+  $('pm-out').innerHTML = [
+    statCard('จำนวนหุ้นที่ซื้อได้', sh.toLocaleString(), `ซื้อทีละ ${lot}`, 'possize'),
+    statCard('มูลค่าที่ต้องใช้', fmtNum(val, 0), `${(val / cap * 100).toFixed(1)}% ของพอร์ต`),
+    statCard('ขาดทุนถ้าโดน Stop', fmtNum(-loss, 0), `${(loss / cap * 100).toFixed(2)}% ของพอร์ต (รวมค่าธรรมเนียม)`, '', 'down'),
+    statCard('Risk : Reward', isNaN(rr) ? '—' : '1 : ' + rr.toFixed(2), isNaN(rr) ? 'ใส่เป้าที่สูงกว่าราคาซื้อ' : `กำไรถ้าถึงเป้า ≈ ${fmtNum(sh * (t - e) - sh * e * fee, 0)}`, '', rr >= 2 ? 'up' : rr < 1 ? 'down' : 'warn'),
+    statCard('ระยะ Stop', fmtPct(-per / e, 2), `${fmtNum(per)} ต่อหุ้น`),
+    statCard('Win Rate ขั้นต่ำที่ต้องมี', isNaN(rr) ? '—' : (100 / (1 + rr)).toFixed(0) + '%', 'เพื่อให้เสมอตัวในระยะยาว'),
+  ].join('');
+  if (sh === 0) msg.push('<div class="alert">เงินที่ยอมเสี่ยงน้อยกว่าความเสี่ยงของ 1 หน่วยซื้อขาย ลองขยับ Stop ให้ใกล้ขึ้น หรือข้ามหุ้นตัวนี้</div>');
+  if (capped) msg.push('<div class="alert">ขนาดไม้ตามความเสี่ยงเกินเงินในพอร์ต จึงจำกัดไว้ที่เงินที่มี (Stop แคบมาก ระวังโดน Stop ง่าย)</div>');
+  if (rr < 1.5) msg.push('<div class="alert">Risk/Reward ต่ำกว่า 1:1.5 ผลตอบแทนอาจไม่คุ้มความเสี่ยง</div>');
+  if (risk > 0.02) msg.push('<div class="alert">เสี่ยงเกิน 2% ต่อไม้ ถ้าแพ้ติดกันหลายไม้พอร์ตจะลดลงเร็ว</div>');
+  $('pm-msg').innerHTML = msg.join('<div style="height:6px"></div>');
+}
+['pm-cap', 'pm-risk', 'pm-entry', 'pm-stop', 'pm-target', 'pm-lot', 'pm-fee'].forEach(id => $(id).addEventListener('input', calcPM));
+
+// ---------- Init ----------
+(function init() {
+  renderQuick(); setStratUI(); calcPM();
+  const qs = new URLSearchParams(location.search).get('tvwidgetsymbol');
+  const start = qs ? normalizeSymbol(qs) : store.get('last', 'NASDAQ:POET');
+  selectSymbol(start);
+  const h = location.hash.slice(1); if (['chart', 'quant', 'news', 'screener', 'money', 'guide'].includes(h)) switchTab(h);
+  if (!store.get('key_td', '') && !store.get('key_av', '')) $('q-provider').value = 'td';
+  updateQuantHint();
+  if (typeof Chart === 'undefined') setStatus('<div class="alert">โหลดไลบรารีกราฟ (Chart.js) ไม่ได้ ตัวเลขยังคำนวณได้ แต่จะไม่มีกราฟใน Quant Lab</div>');
+})();
+</script>
+</body>
+</html>
